@@ -1,0 +1,23 @@
+% With \include, a \bibliography command in a chapter puts \bibdata into that
+% chapter's .aux file. The document still reads the main .bbl file.
+\newwrite\auxout
+\immediate\openout\auxout=\jobname.aux\relax
+\immediate\write\auxout{\string\citation{refA}}
+\immediate\write\auxout{\string\@input{chapter.aux}}
+\immediate\closeout\auxout
+
+\immediate\openout\auxout=chapter.aux\relax
+\immediate\write\auxout{\string\bibstyle{catchkey}}
+\immediate\write\auxout{\string\bibdata{refs}}
+\immediate\closeout\auxout
+
+% catchkey.bst emits \sawrefA for the cited entry.
+\def\sawrefA{\message{Resolved main citation refA}}
+\newread\bbl
+\openin\bbl=\jobname.bbl\relax
+\ifeof\bbl\else
+  \closein\bbl
+  \input \jobname.bbl
+\fi
+Main.
+\bye

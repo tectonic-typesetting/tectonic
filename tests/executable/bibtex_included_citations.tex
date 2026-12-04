@@ -1,0 +1,23 @@
+% With \include, the citations of a chapter go into that chapter's .aux file,
+% which has no bibliography of its own.
+\newwrite\auxout
+\immediate\openout\auxout=\jobname.aux\relax
+\immediate\write\auxout{\string\bibstyle{catchkey}}
+\immediate\write\auxout{\string\bibdata{refs}}
+\immediate\write\auxout{\string\@input{chapter.aux}}
+\immediate\closeout\auxout
+
+\immediate\openout\auxout=chapter.aux\relax
+\immediate\write\auxout{\string\citation{refB}}
+\immediate\closeout\auxout
+
+% catchkey.bst emits \sawrefB for the cited entry.
+\def\sawrefB{\message{Resolved included citation refB}}
+\newread\bbl
+\openin\bbl=\jobname.bbl\relax
+\ifeof\bbl\else
+  \closein\bbl
+  \input \jobname.bbl
+\fi
+Main.
+\bye
