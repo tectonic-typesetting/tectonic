@@ -264,3 +264,28 @@ fn test_missing_bst() {
         .test_bbl(false)
         .go();
 }
+
+/// Test for [#1416](https://github.com/tectonic-typesetting/tectonic/issues/1416): the name
+/// between the two `and`s of `Bar, Foo and and Buzz, Fiz` has no tokens.
+#[test]
+fn test_empty_name() {
+    TestCase::new(&["names", "empty_name"])
+        .expect(Ok(TexOutcome::Warnings))
+        .go();
+}
+
+/// Names without tokens, and name numbers that aren't positive. The expected output is the
+/// output of BibTeX 0.99d.
+#[test]
+fn test_degenerate_names() {
+    TestCase::new(&["names", "degenerate"])
+        .expect(Ok(TexOutcome::Errors))
+        .go();
+}
+
+/// Names with nothing before their first comma. BibTeX 0.99d reads out of bounds for these, so
+/// the expected output is ours: such a name has no von part and no last part.
+#[test]
+fn test_comma_first_names() {
+    TestCase::new(&["names", "comma_first"]).go();
+}

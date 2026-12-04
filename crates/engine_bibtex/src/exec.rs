@@ -1432,7 +1432,9 @@ fn interp_format_name(
         name_scan_for_and(ctx, pool, buffers, cites, s3, &mut brace_level)?;
     }
 
-    if buffers.offset(BufTy::Ex, 1) < buffers.init(BufTy::Ex) {
+    // The scan of a name that isn't the last one ends after its "and". If the
+    // name number isn't positive, nothing was scanned and the name is empty.
+    if num_names > 0 && buffers.offset(BufTy::Ex, 1) < buffers.init(BufTy::Ex) {
         buffers.set_offset(BufTy::Ex, 1, buffers.offset(BufTy::Ex, 1) - 4);
     }
 
@@ -1578,7 +1580,8 @@ fn interp_format_name(
             jr_end = last_end;
 
             let mut second_loop = true;
-            while von_start < last_end - 1 {
+            // A name can have no tokens at all, as in "Ann and and Bob".
+            while von_start + 1 < last_end {
                 name_ptr = buffers.name_tok(von_start);
                 name_ptr2 = buffers.name_tok(von_start + 1);
                 if von_token_found(buffers, hash, pool, &mut name_ptr, name_ptr2) {

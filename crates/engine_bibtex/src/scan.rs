@@ -1079,7 +1079,10 @@ pub(crate) fn von_name_ends_and_last_name_starts_stuff(
     name_bf_ptr: &mut BufPointer,
     name_bf_xptr: &mut BufPointer,
 ) {
-    *von_end = last_end - 1;
+    // A name that starts with a comma has no tokens before it. BibTeX then sets
+    // `von_end` to -1 and reads the entry before the start of `name_tok`. We
+    // take the von and last parts to be empty.
+    *von_end = last_end.saturating_sub(1);
     while *von_end > von_start {
         *name_bf_ptr = buffers.name_tok(*von_end - 1);
         *name_bf_xptr = buffers.name_tok(*von_end);
