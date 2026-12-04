@@ -1,5 +1,5 @@
-% Print how format.name$ formats the names of an entry. The name numbers
-% start at -1: BibTeX gives an empty string when the number isn't positive.
+% Start at name number -1. A nonpositive number selects no name tokens.
+% Literal text outside the name-part groups still appears in the result.
 
 ENTRY
   { author }

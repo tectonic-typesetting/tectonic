@@ -1,5 +1,5 @@
-% Give format.name$ format strings that BibTeX complains about, and one whose
-% result can start with a tie.
+% Exercise literal text around an empty name, a leading tie, and malformed
+% name-part groups in format.name$.
 
 ENTRY
   { author }
@@ -17,9 +17,13 @@ FUNCTION {one.format}
 FUNCTION {misc}
 { cite$ write$
   newline$
+  "  index 0, [{ll}] -> [" write$
+  author #0 "[{ll}]" format.name$ write$ "]" write$ newline$
   "{f~}{ll}" one.format
   "{f" one.format
   "{ll}{, f" one.format
+  "{ll}{v" one.format
+  "{vv}{l" one.format
   "{vv~}{ll}{j" one.format
   "{ff~}{x, }{ll}" one.format
   "{ll}{, xff}{, jj}" one.format
