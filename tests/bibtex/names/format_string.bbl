@@ -1,0 +1,14 @@
+with_letters
+  {f~}{ll} -> [V~Gogh]
+  {f -> []
+  {ll}{, f -> [Gogh]
+  {vv~}{ll}{j -> [van Gogh]
+  {ff~}{x, }{ll} -> [Vincent Gogh]
+  {ll}{, xff}{, jj} -> [Gogh, Jr]
+without_letters
+  {f~}{ll} -> [~Foo]
+  {f -> []
+  {ll}{, f -> [Foo]
+  {vv~}{ll}{j -> [Foo]
+  {ff~}{x, }{ll} -> [123 Foo]
+  {ll}{, xff}{, jj} -> [Foo]

@@ -289,3 +289,12 @@ fn test_degenerate_names() {
 fn test_comma_first_names() {
     TestCase::new(&["names", "comma_first"]).go();
 }
+
+/// Format strings that end after a part letter or have a letter that names no part, and a
+/// formatted name that starts with a tie. The expected output is the output of BibTeX 0.99d.
+#[test]
+fn test_format_name_format_strings() {
+    TestCase::new(&["names", "format_string"])
+        .expect(Ok(TexOutcome::Errors))
+        .go();
+}
