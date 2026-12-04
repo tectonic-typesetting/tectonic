@@ -1,0 +1,12 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=35307, hash_size=35307, hash_prime=30011
+The top-level auxiliary file: degenerate.aux
+The style file: format_name.bst
+Database file #1: degenerate.bib
+Name 2 in "Bar, Foo and , and Buzz, Fiz" has a comma at the end for entry only_comma
+while executing---line 36 of file format_name.bst
+Name 2 in "Bar, Foo and , and Buzz, Fiz" has a comma at the end for entry only_comma
+while executing---line 36 of file format_name.bst
+Name 2 in "Bar, Foo and , and Buzz, Fiz" has a comma at the end for entry only_comma
+while executing---line 36 of file format_name.bst
+(There were 3 error messages)

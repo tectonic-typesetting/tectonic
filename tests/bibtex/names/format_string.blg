@@ -1,0 +1,42 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=35307, hash_size=35307, hash_prime=30011
+The top-level auxiliary file: format_string.aux
+The style file: format_string.bst
+Database file #1: format_string.bib
+Warning--"{f" isn't a brace-balanced string for entry with_letters
+while executing--line 34 of file format_string.bst
+Warning--"{ll}{, f" isn't a brace-balanced string for entry with_letters
+while executing--line 34 of file format_string.bst
+Warning--"{ll}{v" isn't a brace-balanced string for entry with_letters
+while executing--line 34 of file format_string.bst
+Warning--"{vv}{l" isn't a brace-balanced string for entry with_letters
+while executing--line 34 of file format_string.bst
+Warning--"{vv~}{ll}{j" isn't a brace-balanced string for entry with_letters
+while executing--line 34 of file format_string.bst
+The format string "{ff~}{x, }{ll}" has an illegal brace-level-1 letter for entry with_letters
+while executing---line 34 of file format_string.bst
+The format string "{ll}{, xff}{, jj}" has an illegal brace-level-1 letter for entry with_letters
+while executing---line 34 of file format_string.bst
+The format string "{ll}{, xff}{, jj}" has an illegal brace-level-1 letter for entry with_letters
+while executing---line 34 of file format_string.bst
+The format string "{ll}{, xff}{, jj}" has an illegal brace-level-1 letter for entry with_letters
+while executing---line 34 of file format_string.bst
+Warning--"{f" isn't a brace-balanced string for entry without_letters
+while executing--line 34 of file format_string.bst
+Warning--"{ll}{, f" isn't a brace-balanced string for entry without_letters
+while executing--line 34 of file format_string.bst
+Warning--"{ll}{v" isn't a brace-balanced string for entry without_letters
+while executing--line 34 of file format_string.bst
+Warning--"{vv}{l" isn't a brace-balanced string for entry without_letters
+while executing--line 34 of file format_string.bst
+Warning--"{vv~}{ll}{j" isn't a brace-balanced string for entry without_letters
+while executing--line 34 of file format_string.bst
+The format string "{ff~}{x, }{ll}" has an illegal brace-level-1 letter for entry without_letters
+while executing---line 34 of file format_string.bst
+The format string "{ll}{, xff}{, jj}" has an illegal brace-level-1 letter for entry without_letters
+while executing---line 34 of file format_string.bst
+The format string "{ll}{, xff}{, jj}" has an illegal brace-level-1 letter for entry without_letters
+while executing---line 34 of file format_string.bst
+The format string "{ll}{, xff}{, jj}" has an illegal brace-level-1 letter for entry without_letters
+while executing---line 34 of file format_string.bst
+(There were 8 error messages)

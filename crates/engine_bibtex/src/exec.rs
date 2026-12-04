@@ -353,9 +353,7 @@ pub(crate) fn figure_out_the_formatted_name(
                                 if cur_token == last_token {
                                     to_be_written = false;
                                 }
-                                if str[idx] == b'f' || str[idx] == b'F' {
-                                    double_letter = true;
-                                }
+                                double_letter = matches!(str.get(idx), Some(b'f' | b'F'));
                             }
                             b'v' | b'V' => {
                                 cur_token = von_start;
@@ -363,9 +361,7 @@ pub(crate) fn figure_out_the_formatted_name(
                                 if cur_token == last_token {
                                     to_be_written = false;
                                 }
-                                if str[idx] == b'v' || str[idx] == b'V' {
-                                    double_letter = true;
-                                }
+                                double_letter = matches!(str.get(idx), Some(b'v' | b'V'));
                             }
                             b'l' | b'L' => {
                                 cur_token = von_end;
@@ -373,9 +369,7 @@ pub(crate) fn figure_out_the_formatted_name(
                                 if cur_token == last_token {
                                     to_be_written = false;
                                 }
-                                if str[idx] == b'l' || str[idx] == b'L' {
-                                    double_letter = true;
-                                }
+                                double_letter = matches!(str.get(idx), Some(b'l' | b'L'));
                             }
                             b'j' | b'J' => {
                                 cur_token = last_end;
@@ -383,14 +377,11 @@ pub(crate) fn figure_out_the_formatted_name(
                                 if cur_token == last_token {
                                     to_be_written = false;
                                 }
-                                if str[idx] == b'j' || str[idx] == b'J' {
-                                    double_letter = true;
-                                }
+                                double_letter = matches!(str.get(idx), Some(b'j' | b'J'));
                             }
                             _ => {
                                 brace_lvl_one_letters_complaint(ctx, pool, cites, s1)?;
                                 to_be_written = false;
-                                break;
                             }
                         }
                         if double_letter {
@@ -600,7 +591,10 @@ pub(crate) fn figure_out_the_formatted_name(
                     && buffers.at(BufTy::Ex, buffers.offset(BufTy::Ex, 1) - 1) == b'~'
                 {
                     buffers.set_offset(BufTy::Ex, 1, buffers.offset(BufTy::Ex, 1) - 1);
-                    if buffers.at(BufTy::Ex, buffers.offset(BufTy::Ex, 1) - 1) == b'~' {
+                    // The tie can be the first character of the formatted name.
+                    if buffers.offset(BufTy::Ex, 1) > 0
+                        && buffers.at(BufTy::Ex, buffers.offset(BufTy::Ex, 1) - 1) == b'~'
+                    {
                     } else if !enough_text_chars(buffers, 3, buf_ptr, brace_level) {
                         buffers.set_offset(BufTy::Ex, 1, buffers.offset(BufTy::Ex, 1) + 1);
                     } else {
@@ -1432,7 +1426,9 @@ fn interp_format_name(
         name_scan_for_and(ctx, pool, buffers, cites, s3, &mut brace_level)?;
     }
 
-    if buffers.offset(BufTy::Ex, 1) < buffers.init(BufTy::Ex) {
+    // The scan of a name that isn't the last one ends after its "and". If the
+    // name number isn't positive, nothing was scanned and the name is empty.
+    if num_names > 0 && buffers.offset(BufTy::Ex, 1) < buffers.init(BufTy::Ex) {
         buffers.set_offset(BufTy::Ex, 1, buffers.offset(BufTy::Ex, 1) - 4);
     }
 
@@ -1578,7 +1574,8 @@ fn interp_format_name(
             jr_end = last_end;
 
             let mut second_loop = true;
-            while von_start < last_end - 1 {
+            // A name can have no tokens at all, as in "Ann and and Bob".
+            while von_start + 1 < last_end {
                 name_ptr = buffers.name_tok(von_start);
                 name_ptr2 = buffers.name_tok(von_start + 1);
                 if von_token_found(buffers, hash, pool, &mut name_ptr, name_ptr2) {
