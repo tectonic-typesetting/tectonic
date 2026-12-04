@@ -438,6 +438,21 @@ fn biber_issue_844() {
     assert_eq!(stat.len(), contents.len() as u64);
 }
 
+#[test]
+fn bibtex_chapter_aux() {
+    let fmt_arg = get_plain_format_arg();
+    let tempdir = setup_and_copy_files(&["bibtex_chapter_aux.tex", "refs.bib", "catchkey.bst"]);
+    let output = run_tectonic(
+        tempdir.path(),
+        &[&fmt_arg, "--keep-logs", "bibtex_chapter_aux.tex"],
+    );
+    success_or_panic(&output);
+
+    let log = fs::read_to_string(tempdir.path().join("bibtex_chapter_aux.log")).unwrap();
+    assert!(log.contains("Resolved chapter citation refB"));
+    assert!(!tempdir.path().join("bibtex_chapter_aux.blg").exists());
+}
+
 /// Fakily testing the bibtex implementation even though we don't have LaTeX.
 /// This implementation is strongly cribbed from the biber tests, which came
 /// first.
