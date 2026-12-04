@@ -523,7 +523,13 @@ impl FontMut<'_> {
     /// Set the horizontal and vertical scale of this font
     pub fn set_scale(&mut self, x: i32, y: i32) {
         // SAFETY: Internal pointer guaranteed valid
-        unsafe { sys::hb_font_set_scale(self.as_ptr_mut(), x as libc::c_int, y as libc::c_int) }
+        unsafe {
+            sys::hb_font_set_scale(
+                self.as_ptr_mut(),
+                x.max(-i32::MAX) as libc::c_int,
+                y.max(-i32::MAX) as libc::c_int,
+            )
+        }
     }
 
     /// Set the pixels-per-em of this font
