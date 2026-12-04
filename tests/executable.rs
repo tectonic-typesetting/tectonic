@@ -438,19 +438,51 @@ fn biber_issue_844() {
     assert_eq!(stat.len(), contents.len() as u64);
 }
 
-#[test]
-fn bibtex_chapter_aux() {
+/// Build a document that writes a main `.aux` file and `chapter.aux`, as LaTeX
+/// does with `\include`. Check that the TeX log has `message`, which the
+/// document prints once it reads the bibliography that it needs, and that
+/// BibTeX ran on the main file or on the chapter, and not on the other one.
+fn check_bibtex_with_chapter_aux(stem: &str, message: &str, on_chapter: bool) {
     let fmt_arg = get_plain_format_arg();
-    let tempdir = setup_and_copy_files(&["bibtex_chapter_aux.tex", "refs.bib", "catchkey.bst"]);
-    let output = run_tectonic(
-        tempdir.path(),
-        &[&fmt_arg, "--keep-logs", "bibtex_chapter_aux.tex"],
-    );
+    let tex = format!("{stem}.tex");
+    let tempdir = setup_and_copy_files(&[&tex, "refs.bib", "catchkey.bst"]);
+    let output = run_tectonic(tempdir.path(), &[&fmt_arg, "--keep-logs", &tex]);
     success_or_panic(&output);
 
-    let log = fs::read_to_string(tempdir.path().join("bibtex_chapter_aux.log")).unwrap();
-    assert!(log.contains("Resolved chapter citation refB"));
-    assert!(!tempdir.path().join("bibtex_chapter_aux.blg").exists());
+    let log = fs::read_to_string(tempdir.path().join(format!("{stem}.log"))).unwrap();
+    assert!(log.contains(message));
+
+    let main_blg = tempdir.path().join(format!("{stem}.blg"));
+    let chapter_blg = tempdir.path().join("chapter.blg");
+    assert_eq!(chapter_blg.exists(), on_chapter);
+    assert_eq!(main_blg.exists(), !on_chapter);
+}
+
+/// With `chapterbib`, a chapter has its own bibliography and the main `.aux`
+/// file has none.
+#[test]
+fn bibtex_chapter_aux() {
+    check_bibtex_with_chapter_aux("bibtex_chapter_aux", "Resolved chapter citation refB", true);
+}
+
+/// The `\bibliography` command of the main bibliography is in a chapter.
+#[test]
+fn bibtex_included_bibdata() {
+    check_bibtex_with_chapter_aux(
+        "bibtex_included_bibdata",
+        "Resolved main citation refA",
+        false,
+    );
+}
+
+/// A chapter cites into the main bibliography and has none of its own.
+#[test]
+fn bibtex_included_citations() {
+    check_bibtex_with_chapter_aux(
+        "bibtex_included_citations",
+        "Resolved included citation refB",
+        false,
+    );
 }
 
 /// Fakily testing the bibtex implementation even though we don't have LaTeX.
