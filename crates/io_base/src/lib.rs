@@ -519,6 +519,20 @@ pub trait IoProvider: AsIoProviderMut {
         self.input_open_name(name, status)
     }
 
+    /// Open a format file and return its filesystem path when available.
+    /// The default preserves the provider's format lookup and reports no path.
+    fn input_open_format_with_abspath(
+        &mut self,
+        name: &str,
+        status: &mut dyn StatusBackend,
+    ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
+        match self.input_open_format(name, status) {
+            OpenResult::Ok(h) => OpenResult::Ok((h, None)),
+            OpenResult::Err(e) => OpenResult::Err(e),
+            OpenResult::NotAvailable => OpenResult::NotAvailable,
+        }
+    }
+
     /// Save an a format dump in some way that this provider may be able to
     /// recover in the future. This awkward interface is needed to write
     /// formats with their special munged file names.
@@ -574,6 +588,14 @@ impl<P: IoProvider + ?Sized> IoProvider for Box<P> {
         status: &mut dyn StatusBackend,
     ) -> OpenResult<InputHandle> {
         (**self).input_open_format(name, status)
+    }
+
+    fn input_open_format_with_abspath(
+        &mut self,
+        name: &str,
+        status: &mut dyn StatusBackend,
+    ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
+        (**self).input_open_format_with_abspath(name, status)
     }
 
     fn write_format(

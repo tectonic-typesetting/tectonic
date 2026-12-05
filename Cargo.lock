@@ -3212,6 +3212,7 @@ dependencies = [
  "open",
  "quick-xml",
  "regex",
+ "same-file",
  "serde",
  "sha2",
  "tar",

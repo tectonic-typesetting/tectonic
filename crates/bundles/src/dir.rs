@@ -55,6 +55,14 @@ impl IoProvider for DirBundle {
     ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
         self.0.input_open_name_with_abspath(name, status)
     }
+
+    fn input_open_format_with_abspath(
+        &mut self,
+        name: &str,
+        status: &mut dyn StatusBackend,
+    ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
+        self.0.input_open_format_with_abspath(name, status)
+    }
 }
 
 impl Bundle for DirBundle {
