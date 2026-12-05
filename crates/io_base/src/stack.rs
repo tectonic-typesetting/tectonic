@@ -131,4 +131,19 @@ impl IoProvider for IoStack<'_> {
 
         OpenResult::NotAvailable
     }
+
+    fn input_open_format_with_abspath(
+        &mut self,
+        name: &str,
+        status: &mut dyn StatusBackend,
+    ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
+        for item in &mut self.items {
+            let r = item.input_open_format_with_abspath(name, status);
+            if !r.is_not_available() {
+                return r;
+            }
+        }
+
+        OpenResult::NotAvailable
+    }
 }

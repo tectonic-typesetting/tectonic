@@ -236,6 +236,14 @@ impl IoProvider for FilesystemIo {
         let handle = InputHandle::new(name, BufReader::new(f), InputOrigin::Filesystem);
         OpenResult::Ok((handle, Some(path)))
     }
+
+    fn input_open_format_with_abspath(
+        &mut self,
+        name: &str,
+        status: &mut dyn StatusBackend,
+    ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
+        self.input_open_name_with_abspath(name, status)
+    }
 }
 
 impl InputFeatures for File {

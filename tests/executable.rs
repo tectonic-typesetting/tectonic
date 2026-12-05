@@ -3,6 +3,7 @@
 //! Test suite for the top-level `tectonic` executable.
 
 use lazy_static::lazy_static;
+use std::collections::HashSet;
 use std::io::ErrorKind;
 use std::{
     env,
@@ -992,6 +993,107 @@ fn extra_search_paths() {
         "\\input 1.tex\n\\bye",
     );
     error_or_panic(&output);
+}
+
+#[test]
+fn makefile_rules_use_resolved_input_paths() {
+    let tempdir = setup_and_copy_files(&[]);
+    let root = tempdir.path();
+    for dir in ["src", "first", "styles #1 $local", "build"] {
+        fs::create_dir(root.join(dir)).unwrap();
+    }
+    fs::write(
+        root.join("src/main.tex"),
+        "\\input chapter \\input mystyle.sty \\shipout\\hbox{}\\end\n",
+    )
+    .unwrap();
+    for source in ["src/chapter.tex", "styles #1 $local/mystyle.sty"] {
+        fs::write(root.join(source), "\\relax\n").unwrap();
+    }
+    for shadow in ["first/chapter.tex", "build/mystyle.sty"] {
+        fs::write(root.join(shadow), "\\errmessage{wrong input}\n").unwrap();
+    }
+    util::set_test_root();
+    fs::copy(
+        ensure_plain_format().unwrap(),
+        root.join("styles #1 $local/custom.fmt"),
+    )
+    .unwrap();
+
+    let output = run_tectonic(
+        root,
+        &[
+            "--format=custom.fmt",
+            "--outfmt=xdv",
+            "--outdir=build",
+            "-Zsearch-path=first",
+            "-Zsearch-path=styles #1 $local",
+            "--makefile-rules=build/deps.mk",
+            "src/main.tex",
+        ],
+    );
+    success_or_panic(&output);
+    let rules = fs::read_to_string(root.join("build/deps.mk")).unwrap();
+    let (target, inputs) = rules.trim_end().split_once(" : ").unwrap();
+    assert_eq!(target, "build/main.xdv");
+    let inputs: HashSet<_> = inputs.split(" \\\n  ").collect();
+    assert_eq!(
+        inputs,
+        [
+            "src/main.tex",
+            "src/chapter.tex",
+            r"styles\ \#1\ $$local/mystyle.sty",
+            r"styles\ \#1\ $$local/custom.fmt",
+        ]
+        .into(),
+        "{rules}"
+    );
+}
+
+#[test]
+fn makefile_rules_keep_distinct_inputs_with_output_names() {
+    let fmt_arg = get_plain_format_arg();
+    let tempdir = setup_and_copy_files(&[]);
+    let root = tempdir.path();
+    fs::create_dir(root.join("source files")).unwrap();
+    fs::create_dir(root.join("build files")).unwrap();
+    fs::write(
+        root.join("source files/main.tex"),
+        r"\input chapter.tex
+\newwrite\out
+\immediate\openout\out=chapter.tex
+\immediate\write\out{updated}
+\immediate\closeout\out
+\shipout\hbox{}\end",
+    )
+    .unwrap();
+    for (outdir, expect_chapter) in [("build files", true), ("source files", false)] {
+        fs::write(root.join("source files/chapter.tex"), "\\relax\n").unwrap();
+        let output = run_tectonic(
+            root,
+            &[
+                &fmt_arg,
+                "--outfmt=xdv",
+                "--pass=tex",
+                "--keep-intermediates",
+                "--outdir",
+                outdir,
+                "--makefile-rules=deps.mk",
+                "source files/main.tex",
+            ],
+        );
+        success_or_panic(&output);
+        let rules = fs::read_to_string(root.join("deps.mk")).unwrap();
+        let (targets, inputs) = rules.trim_end().split_once(" : ").unwrap();
+        let inputs: HashSet<_> = inputs.split(" \\\n  ").collect();
+        assert!(targets.contains(&outdir.replace(' ', r"\ ")), "{rules}");
+        assert!(inputs.contains(r"source\ files/main.tex"), "{rules}");
+        assert_eq!(
+            inputs.contains(r"source\ files/chapter.tex"),
+            expect_chapter,
+            "{rules}"
+        );
+    }
 }
 
 /// Ensures that watch command succeeds, and when a file is changed while running it rebuilds

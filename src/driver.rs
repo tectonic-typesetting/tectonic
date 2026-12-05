@@ -52,6 +52,35 @@ use tectonic_io_base::{
 };
 use which::which;
 
+/// Escape whitespace, comment markers, and dollar signs in a Makefile path.
+fn escape_makefile_path(path: &str) -> String {
+    // GNU Make uses forward slashes in target names, including on Windows.
+    #[cfg(windows)]
+    let path = path.replace('\\', "/");
+    let mut escaped = String::with_capacity(path.len());
+    let mut backslashes = 0;
+    for ch in path.chars() {
+        if ch == '\\' {
+            backslashes += 1;
+            continue;
+        }
+        // A literal backslash before an escaped character must also be escaped.
+        let count = match ch {
+            ' ' | '\t' | '#' => 2 * backslashes + 1,
+            _ => backslashes,
+        };
+        escaped.extend(std::iter::repeat_n('\\', count));
+        if ch == '$' {
+            escaped.push('$');
+        }
+        escaped.push(ch);
+        backslashes = 0;
+    }
+    // A trailing backslash precedes the delimiter in the generated rule.
+    escaped.extend(std::iter::repeat_n('\\', 2 * backslashes));
+    escaped
+}
+
 /// Different patterns with which files may have been accessed by the
 /// underlying engines. Once a file is marked as ReadThenWritten or
 /// WrittenThenRead, its pattern does not evolve further.
@@ -84,8 +113,8 @@ enum AccessPattern {
 struct FileSummary {
     access_pattern: AccessPattern,
 
-    /// If this file was read, where did it come from?
-    pub input_origin: InputOrigin,
+    /// The filesystem prerequisite for Makefile rules, if this was a disk input.
+    input_path: Option<PathBuf>,
 
     /// If this file was read, this is the digest of its contents at the time it was *first* read.
     /// The "first" is significant for files that were read and then written (for example, `.aux`
@@ -104,10 +133,10 @@ struct FileSummary {
 }
 
 impl FileSummary {
-    fn new(access_pattern: AccessPattern, input_origin: InputOrigin) -> FileSummary {
+    fn new(access_pattern: AccessPattern) -> FileSummary {
         FileSummary {
             access_pattern,
-            input_origin,
+            input_path: None,
             read_digest: None,
             write_digest: None,
             got_written_to_disk: false,
@@ -254,9 +283,36 @@ struct BridgeState {
 
     /// The I/O events that occurred while processing.
     events: HashMap<String, FileSummary>,
+
+    /// Destination of the Makefile rules, if the caller requested path tracking.
+    makefile_output_path: Option<PathBuf>,
 }
 
 impl BridgeState {
+    fn record_input(&mut self, name: &str, handle: &InputHandle, path: Option<&Path>) {
+        // Reopening a known input doesn't need a new copy of its name.
+        let summary = match self.events.get_mut(name) {
+            Some(summary) => summary,
+            None => self
+                .events
+                .entry(name.to_owned())
+                .or_insert_with(|| FileSummary::new(AccessPattern::Read)),
+        };
+        if summary.access_pattern == AccessPattern::Written {
+            summary.access_pattern = AccessPattern::WrittenThenRead;
+        }
+
+        if self.makefile_output_path.is_some()
+            && summary.access_pattern == AccessPattern::Read
+            && summary.input_path.is_none()
+            && handle.origin() == InputOrigin::Filesystem
+        {
+            // Providers that only expose the logical name get the project input root.
+            summary.input_path =
+                Some(path.map_or_else(|| self.filesystem.root().join(name), Path::to_path_buf));
+        }
+    }
+
     /// Tell the IoProvider implementation of the bridge state to enter "format
     /// mode", in which the "primary input" is fixed, based on the requested
     /// format file name, and filesystem I/O is bypassed.
@@ -404,7 +460,7 @@ impl BridgeState {
                     self.mem.create_entry(basename, data);
                     self.events.insert(
                         basename.to_owned(),
-                        FileSummary::new(AccessPattern::Written, InputOrigin::NotInput),
+                        FileSummary::new(AccessPattern::Written),
                     );
                 }
             }
@@ -497,10 +553,8 @@ impl IoProvider for BridgeState {
                     c => c, // identity mapping makes sense for remaining options
                 };
             } else {
-                self.events.insert(
-                    name.to_owned(),
-                    FileSummary::new(AccessPattern::Written, InputOrigin::NotInput),
-                );
+                self.events
+                    .insert(name.to_owned(), FileSummary::new(AccessPattern::Written));
             }
         }
 
@@ -522,10 +576,8 @@ impl IoProvider for BridgeState {
                     c => c, // identity mapping makes sense for remaining options
                 };
             } else {
-                self.events.insert(
-                    String::from(""),
-                    FileSummary::new(AccessPattern::Written, InputOrigin::NotInput),
-                );
+                self.events
+                    .insert(String::from(""), FileSummary::new(AccessPattern::Written));
             }
         }
 
@@ -554,18 +606,8 @@ impl IoProvider for BridgeState {
         })();
 
         match r {
-            OpenResult::Ok((ref ih, ref _path)) => {
-                if let Some(summ) = self.events.get_mut(name) {
-                    summ.access_pattern = match summ.access_pattern {
-                        AccessPattern::Written => AccessPattern::WrittenThenRead,
-                        c => c, // identity mapping makes sense for remaining options
-                    };
-                } else {
-                    self.events.insert(
-                        name.to_owned(),
-                        FileSummary::new(AccessPattern::Read, ih.origin()),
-                    );
-                }
+            OpenResult::Ok((ref ih, ref path)) => {
+                self.record_input(name, ih, path.as_deref());
             }
 
             OpenResult::NotAvailable => {
@@ -584,7 +626,7 @@ impl IoProvider for BridgeState {
                     // is not an appropriate value since, if the file is written and then
                     // read again later, the `None` will be overwritten; but what matters
                     // is the contents of the file the very first time it was read.
-                    let mut fs = FileSummary::new(AccessPattern::Read, InputOrigin::NotInput);
+                    let mut fs = FileSummary::new(AccessPattern::Read);
                     fs.read_digest = Some(DigestData::of_nothing());
                     self.events.insert(name.to_owned(), fs);
                 }
@@ -616,22 +658,24 @@ impl IoProvider for BridgeState {
         name: &str,
         status: &mut dyn StatusBackend,
     ) -> OpenResult<InputHandle> {
+        match self.input_open_format_with_abspath(name, status) {
+            OpenResult::Ok((ih, _)) => OpenResult::Ok(ih),
+            OpenResult::Err(e) => OpenResult::Err(e),
+            OpenResult::NotAvailable => OpenResult::NotAvailable,
+        }
+    }
+
+    fn input_open_format_with_abspath(
+        &mut self,
+        name: &str,
+        status: &mut dyn StatusBackend,
+    ) -> OpenResult<(InputHandle, Option<PathBuf>)> {
         let r = (|| {
-            bridgestate_ioprovider_cascade!(self, input_open_format(name, status));
+            bridgestate_ioprovider_cascade!(self, input_open_format_with_abspath(name, status));
         })();
 
-        if let OpenResult::Ok(ref ih) = r {
-            if let Some(summ) = self.events.get_mut(name) {
-                summ.access_pattern = match summ.access_pattern {
-                    AccessPattern::Written => AccessPattern::WrittenThenRead,
-                    c => c, // identity mapping makes sense for remaining options
-                };
-            } else {
-                self.events.insert(
-                    name.to_owned(),
-                    FileSummary::new(AccessPattern::Read, ih.origin()),
-                );
-            }
+        if let OpenResult::Ok((ref ih, ref path)) = r {
+            self.record_input(name, ih, path.as_deref());
         }
 
         r
@@ -1202,6 +1246,7 @@ impl ProcessingSessionBuilder {
             genuine_stdout,
             format_primary: None,
             events: HashMap::new(),
+            makefile_output_path: self.makefile_output_path,
         };
 
         // Now we can do the rest.
@@ -1255,7 +1300,6 @@ impl ProcessingSessionBuilder {
             tex_xdv_path: xdv_path.display().to_string(),
             tex_pdf_path: pdf_path.display().to_string(),
             output_format: self.output_format,
-            makefile_output_path: self.makefile_output_path,
             output_path,
             tex_rerun_specification: self.reruns,
             keep_intermediates: self.keep_intermediates,
@@ -1307,10 +1351,6 @@ pub struct ProcessingSession {
     tex_aux_path: String,
     tex_xdv_path: String,
     tex_pdf_path: String,
-
-    /// If we're writing out Makefile rules, this is where they go. The TeX
-    /// engine doesn't know about this path at all.
-    makefile_output_path: Option<PathBuf>,
 
     /// This is the path that the processed file will be saved at. It defaults
     /// to the path of `primary_input_path` or `.` if STDIN is used. If set to
@@ -1509,7 +1549,7 @@ impl ProcessingSession {
 
         // Write output files and the first line of our Makefile output.
 
-        let mut mf_dest_maybe = match self.makefile_output_path {
+        let mut mf_dest_maybe = match self.bs.makefile_output_path {
             Some(ref p) => {
                 if self.output_path.is_none() {
                     tt_warning!(
@@ -1537,37 +1577,33 @@ impl ProcessingSession {
 
         // Finish Makefile rules, maybe.
 
-        if let Some(ref mut mf_dest) = mf_dest_maybe {
+        if let (Some(mf_dest), Some(root)) = (mf_dest_maybe.as_mut(), self.output_path.as_deref()) {
             ctry!(write!(mf_dest, ": "); "couldn't write to Makefile-rules file");
 
             if let Some(ref pip) = self.primary_input_path {
                 let opip = ctry!(pip.to_str(); "Makefile-rules file path must be Unicode-able");
-                ctry!(mf_dest.write_all(opip.as_bytes()); "couldn't write to Makefile-rules file");
+                ctry!(mf_dest.write_all(escape_makefile_path(opip).as_bytes()); "couldn't write to Makefile-rules file");
             }
 
-            // The check above ensures that this is never None.
-            let root = self.output_path.as_ref().unwrap();
-
+            let cwd = std::env::current_dir()?;
             for (name, info) in &self.bs.events {
-                if info.input_origin != InputOrigin::Filesystem {
+                let Some(path) = &info.input_path else {
                     continue;
-                }
+                };
+                let path = path.strip_prefix(&cwd).unwrap_or(path);
 
                 if info.got_written_to_disk {
-                    // If the file originally came from the filesystem, and it
-                    // was written as well as read, and we actually wrote it
-                    // to disk, there's a circular dependency that's
-                    // inappropriate to express in a Makefile. If it was
-                    // "written" by the engine but we didn't actually write
-                    // those modifications to disk, we're OK. If there's a
-                    // two-stage compilation involving the .aux file, the
-                    // latter case is what arises unless --keep-intermediates
-                    // is specified.
-                    tt_warning!(status, "omitting circular Makefile dependency for {}", name);
-                    continue;
+                    // A source that shares an output's name is still a prerequisite
+                    // when the two files live in different directories.
+                    let target = root.join(name);
+                    if path == target || same_file::is_same_file(path, target).unwrap_or(false) {
+                        tt_warning!(status, "omitting circular Makefile dependency for {}", name);
+                        continue;
+                    }
                 }
 
-                ctry!(write!(mf_dest, " \\\n  {}", root.join(name).display()); "couldn't write to Makefile-rules file");
+                let prerequisite = escape_makefile_path(&path.to_string_lossy());
+                ctry!(write!(mf_dest, " \\\n  {prerequisite}"); "couldn't write to Makefile-rules file");
             }
 
             ctry!(writeln!(mf_dest, ""); "couldn't write to Makefile-rules file");
@@ -1665,7 +1701,8 @@ impl ProcessingSession {
                 //
                 // Not quite sure why, but I can't pull out the target path
                 // here. I think 'self' is borrow inside the loop?
-                ctry!(write!(mf_dest, "{} ", real_path.display()); "couldn't write to Makefile-rules file");
+                let target = escape_makefile_path(&real_path.to_string_lossy());
+                ctry!(write!(mf_dest, "{target} "); "couldn't write to Makefile-rules file");
             }
         }
 
