@@ -622,17 +622,16 @@ fn valid_usvs() -> impl Iterator<Item = Usv> {
     (0..0xD800).chain(0xE000..0x11_0000)
 }
 
-fn opentype_checksum(data: &[u8]) -> u32 {
-    let mut iter = data.chunks_exact(4);
-    let cs: Wrapping<u32> = iter
-        .by_ref()
-        .map(|c| Wrapping(BigEndian::read_u32(c)))
-        .sum();
+fn opentype_checksum(mut data: &[u8]) -> u32 {
+    let mut checksum = Wrapping(0u32);
+    while let Some((word, rest)) = data.split_first_chunk::<4>() {
+        checksum += Wrapping(u32::from_be_bytes(*word));
+        data = rest;
+    }
 
-    let rem = iter.remainder();
     let mut padded = [0u8; 4];
-    padded[..rem.len()].copy_from_slice(rem);
-    (cs + Wrapping(BigEndian::read_u32(&padded[..]))).0
+    padded[..data.len()].copy_from_slice(data);
+    (checksum + Wrapping(u32::from_be_bytes(padded))).0
 }
 
 /// Append a dumb OpenType CMAP table to a buffer.
