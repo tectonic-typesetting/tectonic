@@ -59,8 +59,12 @@ most Unix systems. Alternatively, you can evaluate the completions directly
 in you `~/.zshrc`, e.g.
 
 ```zsh
-eval "$(nextonic show shell-completions zsh)"
+eval "$(nextonic --chatter minimal show shell-completions zsh)"
 ```
+
+The `--chatter minimal` option keeps the `"version 2" Tectonic command-line
+interface activated` note from being printed to your terminal every time the
+shell starts.
 
 Currently supported shells are listed in the `--help` text:
 
