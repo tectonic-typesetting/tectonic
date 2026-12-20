@@ -707,7 +707,12 @@ fn scan_a_field_token_and_eat_white(
                                 1,
                                 globals.buffers.offset(BufTy::Ex, 1) + 1,
                             );
-                        } else if c != b' ' {
+                        } else if globals.buffers.offset(BufTy::Ex, 1) == 0
+                            || globals
+                                .buffers
+                                .at(BufTy::Ex, globals.buffers.offset(BufTy::Ex, 1) - 1)
+                                != b' '
+                        {
                             globals.buffers.set_at(
                                 BufTy::Ex,
                                 globals.buffers.offset(BufTy::Ex, 1),

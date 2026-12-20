@@ -1,0 +1,23 @@
+\begin{thebibliography}{1}
+
+\bibitem{four}
+D.~Four.
+\newblock T4.
+\newblock {\em Padded Name}, 2022.
+
+\bibitem{one}
+A.~One.
+\newblock T1.
+\newblock {\em {IEEE} Trans. Intell. Transp. Syst.}, 2022.
+
+\bibitem{three}
+C.~Three.
+\newblock T3.
+\newblock {\em Multi line}, 2022.
+
+\bibitem{two}
+B.~Two.
+\newblock T2.
+\newblock {\em Foo Bar}, 2022.
+
+\end{thebibliography}
