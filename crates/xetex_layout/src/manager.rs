@@ -348,7 +348,8 @@ impl FontManager {
         })
     }
 
-    /// Get the font for a given name, variant, and point size
+    /// Get the font for a given name, variant, and point size. The variant includes its terminating
+    /// NUL, and on return only the engine codes are left in it.
     pub fn find_font(
         &mut self,
         name: &CStr,
@@ -456,7 +457,7 @@ impl FontManager {
         let mut req_ital = false;
         if let Some(variant) = variant {
             let mut var_str = String::new();
-            let mut cp = &*variant;
+            let mut cp = variant.strip_suffix(b"\0").unwrap_or(variant);
             while !cp.is_empty() {
                 const VARIANTS: &[(&[u8], Engine, &str)] = &[
                     (b"AAT", Engine::Apple, "AAT"),
@@ -469,9 +470,10 @@ impl FontManager {
                     if cp.starts_with(cmp) {
                         self.req_engine = engine;
                         cp = &cp[cmp.len()..];
-                        if var_str.chars().last().is_some_and(|c| c != '/') {
-                            var_str.push_str(var);
+                        if !var_str.is_empty() {
+                            var_str.push('/');
                         }
+                        var_str.push_str(var);
                         true
                     } else {
                         false
@@ -500,16 +502,14 @@ impl FontManager {
                     }
                 } else {
                     // if the code is "B" or "I", we skip putting it in varString
-                    loop {
-                        if cp[0] == b'B' {
+                    // it may be the last thing in the name, so `cp` can become empty here
+                    while let Some(&code @ (b'B' | b'I')) = cp.first() {
+                        if code == b'B' {
                             req_bold = true;
-                            cp = &cp[1..];
-                        } else if cp[0] == b'I' {
-                            req_ital = true;
-                            cp = &cp[1..];
                         } else {
-                            break;
+                            req_ital = true;
                         }
+                        cp = &cp[1..];
                     }
                 }
 
