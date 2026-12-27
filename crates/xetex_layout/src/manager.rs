@@ -5,7 +5,7 @@ use crate::font::Font;
 use crate::utils::{d_to_fix, fix_to_d};
 use std::borrow::Cow;
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::convert::TryFrom;
 use std::ffi::{CStr, CString};
 use tectonic_bridge_freetype2 as ft;
@@ -75,7 +75,8 @@ impl FontInfo {
 
 #[derive(Default)]
 struct FamilyInfo {
-    styles: HashMap<CString, usize>,
+    /// Ordered, so that the same one of several equally good styles is chosen in every run.
+    styles: BTreeMap<CString, usize>,
     min_weight: u16,
     max_weight: u16,
     min_width: u16,
