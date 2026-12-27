@@ -32,7 +32,7 @@ pub unsafe extern "C" fn findFontByName(
     let var = if var.is_null() {
         None
     } else {
-        let len = CStr::from_ptr(var).to_bytes().len();
+        let len = CStr::from_ptr(var).to_bytes_with_nul().len();
         Some(slice::from_raw_parts_mut(var.cast(), len))
     };
 
