@@ -203,6 +203,13 @@ fn test_width_special() {
     TestCase::new(&["builtins", "width_special"]).go();
 }
 
+/// Entries with the same `sort.key$` are in the order of their citations, also after an earlier
+/// `SORT` put them in another one. The expected output is that of BibTeX 0.99d.
+#[test]
+fn test_sort_ties() {
+    TestCase::new(&["builtins", "sort_ties"]).go();
+}
+
 #[test]
 fn test_bad_crossref() {
     TestCase::new(&["crossref", "bad"])
