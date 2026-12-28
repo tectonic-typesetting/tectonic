@@ -1,0 +1,10 @@
+This is BibTeX, Version 0.99d
+Capacity: max_strings=35307, hash_size=35307, hash_prime=30011
+The top-level auxiliary file: first_entry.aux
+The style file: ../plain.bst
+Database file #1: first_entry.bib
+Repeated entry---line 6 of file first_entry.bib
+ : @misc{ One
+ :           ,
+I'm skipping whatever remains of this entry
+(There was 1 error message)

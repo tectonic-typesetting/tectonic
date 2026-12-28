@@ -141,7 +141,8 @@ fn less_than(entries: &EntryData, arg1: CiteNumber, arg2: CiteNumber) -> Orderin
     let str1 = entries.strs(ptr1);
     let str2 = entries.strs(ptr2);
 
-    Ord::cmp(str1, str2)
+    // Entries with the same key are in the order of their citations
+    Ord::cmp(str1, str2).then(arg1.cmp(&arg2))
 }
 
 pub(crate) fn add_database_cite(

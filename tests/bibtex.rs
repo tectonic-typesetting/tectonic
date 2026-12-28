@@ -197,6 +197,27 @@ fn test_duplicated_style() {
         .go();
 }
 
+/// The first entry of the database is there twice, and all entries are cited.
+#[test]
+fn test_duplicated_first_entry() {
+    TestCase::new(&["duplicated", "first_entry"])
+        .expect(Ok(TexOutcome::Errors))
+        .go();
+}
+
+/// `width$` of special characters. The expected output is that of BibTeX 0.99d.
+#[test]
+fn test_width_special() {
+    TestCase::new(&["builtins", "width_special"]).go();
+}
+
+/// Entries with the same `sort.key$` are in the order of their citations, also after an earlier
+/// `SORT` put them in another one. The expected output is that of BibTeX 0.99d.
+#[test]
+fn test_sort_ties() {
+    TestCase::new(&["builtins", "sort_ties"]).go();
+}
+
 #[test]
 fn test_bad_crossref() {
     TestCase::new(&["crossref", "bad"])

@@ -2209,7 +2209,10 @@ fn interp_width(
             b'{' => {
                 brace_level += 1;
                 if brace_level == 1 && idx + 1 < str.len() && str[idx + 1] == b'\\' {
+                    // Skip over the left brace
+                    idx += 1;
                     while idx < str.len() && brace_level > 0 {
+                        // Skip over the backslash
                         idx += 1;
                         let old_idx = idx;
 
