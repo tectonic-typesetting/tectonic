@@ -527,7 +527,7 @@ pub(crate) fn get_bib_command_or_entry_and_process(
             let entry_ptr = globals.cites.entry_ptr();
             if !ctx.all_entries
                 || entry_ptr < globals.cites.all_marker()
-                || entry_ptr > globals.cites.old_num_cites()
+                || entry_ptr >= globals.cites.old_num_cites()
             {
                 if globals.cites.get_type(entry_ptr).is_null() {
                     if !ctx.all_entries && entry_ptr >= globals.cites.old_num_cites() {

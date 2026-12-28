@@ -1,0 +1,11 @@
+\begin{thebibliography}{1}
+
+\bibitem{One}
+Ann One.
+\newblock The first, 2001.
+
+\bibitem{Two}
+Bob Two.
+\newblock The second, 2002.
+
+\end{thebibliography}
