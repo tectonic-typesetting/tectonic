@@ -197,6 +197,12 @@ fn test_duplicated_style() {
         .go();
 }
 
+/// `width$` of special characters. The expected output is that of BibTeX 0.99d.
+#[test]
+fn test_width_special() {
+    TestCase::new(&["builtins", "width_special"]).go();
+}
+
 #[test]
 fn test_bad_crossref() {
     TestCase::new(&["crossref", "bad"])
